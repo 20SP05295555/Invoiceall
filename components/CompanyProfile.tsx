@@ -560,7 +560,16 @@ export const CompanyProfile: React.FC<CompanyProfileProps> = ({ onNavigate }) =>
         </div>
       )}
 
-      {isAddModalOpen && <BusinessModal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} />}
+      {isAddModalOpen && (
+        <BusinessModal
+          isOpen={isAddModalOpen}
+          onClose={() => setIsAddModalOpen(false)}
+          onSave={(name, info) => {
+            addProfile(name, info);
+            setIsAddModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 };

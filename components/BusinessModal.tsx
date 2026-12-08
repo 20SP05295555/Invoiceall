@@ -44,11 +44,21 @@ const BusinessModal: React.FC<BusinessModalProps> = ({ isOpen, onClose, onSave, 
     }));
   };
 
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  const createFreshCompanyInfo = (): CompanyInfo => ({
+    ...COMPANY_INFO,
+    address: [...COMPANY_INFO.address],
+    defaultProducts: COMPANY_INFO.defaultProducts ? COMPANY_INFO.defaultProducts.map(p => ({ ...p })) : []
+  });
+
   // Sync state when modal opens or initialData changes
   useEffect(() => {
     if (isOpen) {
       setName(initialData?.name || '');
-      setInfo(initialData?.info || { ...COMPANY_INFO });
+      setInfo(initialData?.info ? { ...initialData.info, address: [...(initialData.info.address || [])] } : createFreshCompanyInfo());
+      setErrorMsg(null);
     }
   }, [isOpen, initialData]);
 
@@ -56,13 +66,19 @@ const BusinessModal: React.FC<BusinessModalProps> = ({ isOpen, onClose, onSave, 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (name.trim()) {
-      onSave(name, info);
-      // Reset after save to ensure fresh state for next time
-      setName('');
-      setInfo({ ...COMPANY_INFO });
-      onClose();
+    const finalName = name.trim() || info.name.trim();
+    if (!finalName) {
+      setErrorMsg('Please enter a Business Display Name or Legal Company Name.');
+      nameInputRef.current?.focus();
+      nameInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
     }
+    setErrorMsg(null);
+    onSave(finalName, info);
+    // Reset after save to ensure fresh state for next time
+    setName('');
+    setInfo(createFreshCompanyInfo());
+    onClose();
   };
 
   const updateField = (field: keyof CompanyInfo, value: any) => {
@@ -107,7 +123,12 @@ const BusinessModal: React.FC<BusinessModalProps> = ({ isOpen, onClose, onSave, 
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
+        <form id="business-modal-form" onSubmit={handleSubmit} noValidate className="flex-1 overflow-y-auto p-6 space-y-6">
+          {errorMsg && (
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-semibold rounded-xl">
+              {errorMsg}
+            </div>
+          )}
           {/* Logo Section */}
           <section className="space-y-4">
             <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
@@ -161,12 +182,15 @@ const BusinessModal: React.FC<BusinessModalProps> = ({ isOpen, onClose, onSave, 
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Business Display Name</label>
                 <input 
+                  ref={nameInputRef}
                   type="text" 
                   value={name} 
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (errorMsg) setErrorMsg(null);
+                  }}
                   className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                  placeholder="e.g. London Office"
-                  required
+                  placeholder="e.g. London Office (defaults to Legal Company Name)"
                 />
               </div>
               <div>
@@ -532,20 +556,21 @@ const BusinessModal: React.FC<BusinessModalProps> = ({ isOpen, onClose, onSave, 
           </section>
         </form>
 
-        <div className="p-6 border-t border-gray-100 flex justify-end gap-3 bg-gray-50/50 rounded-b-2xl">
+        <div className="p-4 sm:p-6 border-t border-gray-100 flex justify-end gap-3 bg-gray-50/50 rounded-b-2xl">
           <button 
             type="button" 
             onClick={onClose}
-            className="px-6 py-2.5 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-200 transition-colors"
+            className="px-5 py-2.5 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-200 transition-colors whitespace-nowrap"
           >
             Cancel
           </button>
           <button 
-            onClick={handleSubmit}
-            className="flex items-center gap-2 px-8 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition-all active:scale-95"
+            type="submit"
+            form="business-modal-form"
+            className="flex items-center gap-2 px-6 sm:px-8 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition-all active:scale-95 whitespace-nowrap"
           >
-            <Save className="w-4 h-4" />
-            {initialData ? 'Save Changes' : 'Create Business'}
+            <Save className="w-4 h-4 shrink-0" />
+            <span>{initialData ? 'Save Changes' : 'Create Business'}</span>
           </button>
         </div>
       </div>
